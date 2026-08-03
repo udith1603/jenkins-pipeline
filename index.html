@@ -1,0 +1,1771 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>QA Checklist Tool</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://alcdn.msauth.net/browser/2.38.3/js/msal-browser.min.js"></script>
+<style>
+:root {
+  --bg:#F7F5F2; --surface:#FFFFFF; --surface-2:#F7F5F2; --surface-3:#EFEDE9;
+  --border:#E8E4DE; --border-strong:#CCC8C0;
+  --accent:#ff006f; --accent-light:#fff0f6; --accent-hover:#11ffcc;
+  --text:#110719; --text-2:#4A4744; --text-3:#8C8884;
+  --danger:#DC2626; --green:#15803D; --green-bg:#F0FDF4;
+  --r:6px; --rs:4px;
+  --shadow:0 1px 4px rgba(0,0,0,.06),0 1px 2px rgba(0,0,0,.04);
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+select{cursor:pointer;-webkit-appearance:auto;appearance:auto;}
+html{overflow-y:scroll;}
+body{font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;letter-spacing:-0.01em;letter-spacing:-0.01em;background:var(--bg);color:var(--text);font-size:14px;min-height:100vh;}
+
+/* Shared */
+.screen{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;}
+.card{background:var(--surface);border-radius:16px;padding:40px 36px;width:100%;box-shadow:0 4px 24px rgba(0,0,0,.10);}
+.card h1{font-size:20px;font-weight:700;margin-bottom:6px;display:flex;align-items:center;gap:10px;}
+.card h1 svg{color:var(--accent);flex-shrink:0;}
+.subtitle{font-size:13.5px;color:var(--text-2);margin-bottom:24px;line-height:1.6;}
+.field{display:flex;flex-direction:column;gap:5px;margin-bottom:16px;}
+.field label{font-size:12px;font-weight:600;color:var(--text-2);}
+.field input,.field select,.field textarea{padding:0 12px;border:1.5px solid var(--border-strong);border-radius:var(--rs);font-size:13.5px;outline:none;font-family:inherit;background:var(--surface);color:var(--text);transition:border-color .15s,box-shadow .15s;}
+.field input,.field select{height:38px;}
+.field textarea{padding:8px 12px;resize:vertical;min-height:70px;}
+.field input.invalid,.field select.invalid{border-color:var(--danger)!important;}
+.field input:focus,.field textarea:focus{border-color:#ff006f;box-shadow:0 0 0 3px rgba(255,0,111,.12);}
+.field select:focus{outline:none;box-shadow:none;}
+.field input::placeholder,.field textarea::placeholder{font-size:12px;}
+.hint{font-size:11.5px;color:var(--text-3);margin-top:4px;line-height:1.5;}
+.hint a{color:var(--accent);}
+.hint code{background:var(--surface-3);padding:1px 5px;border-radius:4px;font-size:11px;}
+.err-msg{font-size:12px;color:var(--danger);margin-bottom:10px;display:none;}
+.field-err{font-size:11.5px;color:var(--danger);margin-top:4px;display:none;}
+.btn-primary{height:40px;padding:0 20px;background:#110719;color:#fff;border:none;border-radius:var(--rs);font-size:12px;font-weight:700;cursor:pointer;font-family:inherit;transition:background .15s,color .15s;display:inline-flex;align-items:center;gap:7px;text-transform:uppercase;letter-spacing:.04em;}
+.btn-primary:hover{background:#11ffcc;color:#110719;}
+.btn-primary:disabled{background:#CCC8C0;cursor:not-allowed;}
+.btn-secondary{height:38px;padding:0 16px;background:var(--surface);color:var(--text);border:1.5px solid var(--border-strong);border-radius:var(--rs);font-size:13px;font-weight:600;cursor:pointer;font-family:inherit;transition:background .15s;display:inline-flex;align-items:center;gap:6px;}
+.btn-secondary:hover{background:var(--surface-2);}
+.btn-danger-outline{height:34px;padding:0 14px;background:transparent;color:var(--danger);border:1.5px solid #FCA5A5;border-radius:var(--rs);font-size:12.5px;font-weight:600;cursor:pointer;font-family:inherit;transition:background .15s;}
+.btn-danger-outline:hover{background:#FEF2F2;}
+
+/* Loading */
+#loading-screen{min-height:100vh;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:16px;}
+.spinner{width:36px;height:36px;border:3px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:spin .7s linear infinite;}
+@keyframes spin{to{transform:rotate(360deg);}}
+.loading-text{font-size:14px;color:var(--text-2);}
+
+/* Config */
+#config-screen{display:none;}
+.config-card{max-width:540px;}
+details{margin-top:24px;border-top:1px solid var(--border);padding-top:20px;}
+details summary{font-size:13px;font-weight:600;cursor:pointer;color:var(--text-2);}
+.setup-body{margin-top:14px;font-size:12.5px;color:var(--text-2);line-height:1.8;display:flex;flex-direction:column;gap:8px;}
+.setup-body pre{background:var(--surface-3);padding:12px;border-radius:6px;font-size:11px;overflow-x:auto;white-space:pre-wrap;border:1px solid var(--border);}
+
+/* Join */
+#join-screen{display:none;}
+.join-card{max-width:420px;}
+.ms-user-chip{display:flex;align-items:center;gap:10px;background:var(--surface-2);border:1px solid var(--border);border-radius:var(--rs);padding:10px 14px;margin-bottom:20px;}
+.ms-avatar{width:34px;height:34px;border-radius:50%;background:var(--accent);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;flex-shrink:0;}
+.ms-info .ms-name{font-size:13.5px;font-weight:600;}
+.ms-info .ms-email{font-size:11.5px;color:var(--text-2);}
+
+/* Dashboard */
+#dashboard-screen{display:none;}
+.dash-wrap{max-width:1100px;margin:0 auto;padding:28px 20px 60px;}
+.dash-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:24px;flex-wrap:wrap;gap:12px;}
+.dash-title{font-size:22px;font-weight:800;letter-spacing:-0.03em;color:#110719;}
+.projects-grid{display:flex;flex-direction:column;gap:8px;}
+.project-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:13px 20px;box-shadow:var(--shadow);cursor:pointer;transition:box-shadow .15s,border-color .15s;display:flex;align-items:center;gap:16px;}
+.project-card-info{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px;justify-content:center;}
+.project-card-title{font-size:14px;font-weight:700;display:flex;align-items:center;gap:6px;}
+.project-card-title span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.project-pct-badge{font-size:13px;font-weight:800;min-width:44px;text-align:right;flex-shrink:0;white-space:nowrap;}
+.project-last-saved{font-size:11px;color:var(--text-3);}
+.search-bar-wrap{margin-bottom:16px;position:relative;}
+.search-bar{width:100%;height:40px;padding:0 36px 0 38px;border:1.5px solid var(--border-strong);border-radius:var(--rs);font-size:13.5px;outline:none;font-family:inherit;background:var(--surface);color:var(--text);transition:border-color .15s;}
+.search-bar:focus{border-color:var(--accent);}
+.search-icon{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--text-3);pointer-events:none;}
+.search-clear{position:absolute;right:10px;top:50%;transform:translateY(-50%);width:26px;height:26px;border:none;background:transparent;cursor:pointer;display:none;align-items:center;justify-content:center;color:var(--text-3);border-radius:50%;padding:0;}
+.search-clear:hover{background:var(--surface-3);color:var(--text);}
+.search-clear.visible{display:flex;}
+.load-more-wrap{text-align:center;margin-top:14px;}
+.btn-load-more{height:38px;padding:0 24px;background:#110719;color:#fff;border:none;border-radius:var(--rs);font-size:12px;font-weight:700;cursor:pointer;font-family:inherit;transition:background .15s,color .15s;text-transform:uppercase;letter-spacing:.04em;}
+.btn-load-more:hover{background:#11ffcc;color:#110719;}
+.projects-count{font-size:12px;color:var(--text-3);margin-bottom:8px;}
+.project-card:hover{box-shadow:0 4px 16px rgba(0,0,0,.10);border-color:#ff006f;border-left:3px solid #ff006f;}
+.project-card-title{font-size:15px;font-weight:700;margin-bottom:8px;padding-right:32px;}
+.project-meta{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px;}
+.meta-tag{font-size:11px;font-weight:600;padding:2px 8px;border-radius:999px;background:var(--accent-light);color:var(--accent);}
+.project-progress-bar{height:6px;background:var(--border);border-radius:999px;overflow:hidden;margin-bottom:6px;}
+.project-progress-fill{height:100%;background:var(--accent);border-radius:999px;transition:width .3s;}
+.project-progress-label{font-size:11.5px;color:var(--text-2);}
+.project-updated{font-size:11px;color:var(--text-3);margin-top:8px;}
+.project-card-actions{position:absolute;top:14px;right:14px;display:flex;gap:4px;}
+.btn-card-icon{width:26px;height:26px;border:none;background:transparent;cursor:pointer;border-radius:5px;display:flex;align-items:center;justify-content:center;color:var(--text-3);transition:background .15s,color .15s;}
+.btn-card-icon:hover{background:#FEF2F2;color:var(--danger);}
+.empty-state{text-align:center;padding:60px 20px;color:var(--text-2);}
+.empty-state svg{color:var(--text-3);margin-bottom:16px;}
+.empty-state h3{font-size:16px;font-weight:600;margin-bottom:8px;}
+.empty-state p{font-size:13.5px;margin-bottom:20px;}
+
+/* New project modal */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center;z-index:500;}
+.modal-overlay.open{display:flex;}
+.modal{background:var(--surface);border-radius:12px;padding:28px;max-width:440px;width:90%;box-shadow:0 8px 32px rgba(0,0,0,.18);}
+.modal h3{font-size:16px;font-weight:700;margin-bottom:18px;}
+.modal-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:20px;}
+.btn-cancel{height:36px;padding:0 16px;border:1.5px solid var(--border-strong);border-radius:var(--rs);background:var(--surface);cursor:pointer;font-size:12px;font-weight:700;font-family:inherit;text-transform:uppercase;letter-spacing:.04em;transition:background .15s,border-color .15s;}
+.btn-cancel:hover{background:var(--surface-3);border-color:var(--border-strong);}
+.btn-confirm-danger{height:36px;padding:0 16px;border:none;border-radius:var(--rs);background:var(--danger);color:#fff;cursor:pointer;font-size:13px;font-weight:600;font-family:inherit;}
+
+/* App header */
+.app-header{background:#110719;border-bottom:none;padding:0 32px;height:56px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100;box-shadow:0 2px 8px rgba(0,0,0,.15);}
+.app-logo{display:flex;align-items:center;gap:9px;font-weight:700;font-size:15px;cursor:default;}
+.app-logo svg{display:block;}
+.header-right{display:flex;align-items:center;gap:12px;}
+.sync-indicator{font-size:12px;display:flex;align-items:center;gap:5px;color:rgba(255,255,255,.6);}
+.sync-dot{width:7px;height:7px;border-radius:50%;background:var(--text-3);}
+.sync-dot.live{background:#10B981;}
+.sync-dot.syncing{background:#F59E0B;animation:pulse 1s ease-in-out infinite;}
+.sync-dot.error{background:var(--danger);}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+.btn-export{height:34px;padding:0 14px;color:#fff;border:1.5px solid rgba(255,255,255,.3);border-radius:var(--rs);font-size:11.5px;font-weight:700;cursor:pointer;display:flex;align-items:center;gap:6px;background:rgba(255,255,255,.15);font-family:inherit;transition:background .2s,border-color .2s;letter-spacing:.01em;text-transform:uppercase;}
+.btn-export:hover{background:rgba(255,255,255,.25);border-color:rgba(255,255,255,.5);}
+.btn-save{height:34px;padding:0 18px;color:#fff;border:1.5px solid rgba(255,255,255,.3);border-radius:var(--rs);font-size:11.5px;font-weight:700;cursor:pointer;display:flex;align-items:center;gap:7px;background:rgba(255,255,255,.15);font-family:inherit;transition:background .2s,border-color .2s;letter-spacing:.01em;text-transform:uppercase;}
+.btn-save:hover{background:rgba(255,255,255,.25);border-color:rgba(255,255,255,.5);}
+.btn-save.dirty{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.2);}
+.unsaved-dot{width:7px;height:7px;border-radius:50%;background:#FCD34D;display:inline-block;animation:pulse 1.4s ease-in-out infinite;}
+.user-chip{display:flex;align-items:center;gap:7px;font-size:12.5px;color:rgba(255,255,255,.75);}
+.user-avatar{width:28px;height:28px;border-radius:50%;background:rgba(255,255,255,.15);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:10px;border:1.5px solid rgba(255,255,255,.3);}
+.back-btn{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:#FFFFFF;opacity:.75;cursor:pointer;padding:6px 10px;border-radius:var(--rs);border:none;background:transparent;font-family:inherit;transition:opacity .15s;}
+.back-btn:hover{opacity:1;background:rgba(255,255,255,.1);}
+
+/* Checklist screen */
+#checklist-screen{display:none;}
+.sidebar-label{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--text-3);margin-bottom:8px;}
+.sidebar-qa-avatar{width:44px;height:44px;border-radius:50%;background:var(--accent);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:16px;margin:0 auto 10px;}
+.sidebar-qa-name{font-size:13.5px;font-weight:700;text-align:center;color:var(--text);margin-bottom:4px;}
+.sidebar-qa-role{font-size:11.5px;color:var(--text-2);text-align:center;margin-bottom:14px;}
+.sidebar-field{display:flex;flex-direction:column;gap:6px;margin-bottom:0;}
+.sidebar-qa-row{display:flex;align-items:center;gap:8px;}
+.sidebar-avatar{width:32px;height:32px;border-radius:50%;background:var(--accent);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:12px;flex-shrink:0;}
+.sidebar-field label{font-size:11px;font-weight:600;color:var(--text-2);text-transform:uppercase;letter-spacing:.04em;}
+.sidebar-field select{height:34px;padding:0 10px;border:1.5px solid var(--border-strong);border-radius:var(--rs);font-size:13px;outline:none;font-family:inherit;background:var(--surface);color:var(--text);transition:border-color .15s;width:100%;}
+.sidebar-field select:focus{outline:none;box-shadow:none;}
+.sidebar-field .req{color:var(--danger);margin-left:1px;}
+.checklist-layout{max-width:1440px;margin:0 auto;padding:24px 32px 60px;display:flex;gap:20px;align-items:flex-start;}
+.sidebar{width:240px;flex-shrink:0;position:sticky;top:78px;}
+.sidebar-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:16px 18px;box-shadow:var(--shadow);}
+.main{flex:1;min-width:0;}
+.section-label{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.12em;color:var(--text-3);margin-bottom:14px;}
+.session-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:16px 20px;margin-bottom:18px;box-shadow:var(--shadow);display:flex;align-items:flex-start;gap:20px;flex-wrap:wrap;}
+.session-left{display:flex;flex-direction:column;gap:10px;flex:1.4;min-width:260px;}
+.session-right{display:flex;gap:10px;flex:1;flex-wrap:wrap;align-items:flex-start;min-width:240px;}
+.sess-divider{width:1px;background:var(--border);align-self:stretch;flex-shrink:0;margin:0 4px;}
+.sess-field{display:flex;flex-direction:column;gap:4px;}
+.sess-field label{font-size:11px;font-weight:600;color:var(--text-2);text-transform:uppercase;letter-spacing:.04em;}
+.sess-field .req{color:var(--danger);margin-left:1px;}
+.sess-field input,.sess-field select{height:34px;padding:0 10px;border:1.5px solid var(--border-strong);border-radius:var(--rs);font-size:13px;outline:none;font-family:inherit;background:var(--surface);color:var(--text);transition:border-color .15s;}
+.sess-field input:focus{border-color:#ff006f;box-shadow:0 0 0 3px rgba(255,0,111,.10);}
+.sess-field select:focus{outline:none;box-shadow:none;}
+.session-grid{display:none;}.session-grid-top{display:none;}
+.progress-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:14px 20px;margin-bottom:18px;box-shadow:var(--shadow);}
+.progress-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;}
+.progress-pct{font-size:23px;font-weight:800;color:#110719;letter-spacing:-0.02em;text-shadow:0 2px 6px rgba(17,7,25,.35),0 1px 2px rgba(17,7,25,.2);}
+.progress-track{flex:1;height:7px;background:var(--border-strong);border-radius:999px;overflow:hidden;}
+.progress-fill{height:100%;background:#110719;border-radius:999px;transition:width .3s;}
+.stats-row{display:flex;gap:25px;flex-wrap:wrap;align-items:center;}
+.stat-chip{font-size:13px;font-weight:500;padding:0;display:inline-flex;align-items:center;background:none;border:none;}
+.cat-block{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);margin-bottom:14px;overflow:hidden;box-shadow:var(--shadow);}
+.cat-header{display:flex;align-items:center;padding:12px 18px;background:var(--surface-3);border-bottom:1px solid var(--border);gap:10px;user-select:none;}
+.cat-header.collapsed{border-bottom:none;}
+.cat-toggle{color:var(--text-3);transition:transform .2s;cursor:pointer;flex-shrink:0;}
+.cat-toggle.open{transform:rotate(90deg);}
+.cat-name{font-weight:700;font-size:13.5px;cursor:pointer;margin-right:4px;letter-spacing:-0.01em;}
+.cat-name-group{display:flex;align-items:center;gap:8px;flex:1;min-width:0;cursor:pointer;}
+.cat-url-wrap{display:flex;align-items:center;gap:5px;}
+.cat-url-input{height:32px;padding:0 10px;border:1.5px solid var(--border-strong);border-radius:var(--rs);font-size:13px;outline:none;font-family:inherit;background:var(--surface);color:var(--text);width:240px;transition:border-color .15s;}
+.cat-url-input:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(255,0,111,.10);}
+.cat-url-input::placeholder{color:var(--text-3);}
+
+.cat-badge{font-size:11px;font-weight:600;padding:2px 8px;border-radius:3px;background:#FFF1EC;color:#ff006f;}
+.btn-icon{width:28px;height:28px;border:none;background:transparent;cursor:pointer;border-radius:6px;display:flex;align-items:center;justify-content:center;color:var(--danger);transition:background .15s;}
+.btn-icon:hover{background:#FEF2F2;}
+.btn-remove-item{width:26px;height:26px;border:none;background:transparent;cursor:pointer;border-radius:5px;display:flex;align-items:center;justify-content:center;color:var(--text-3);transition:background .15s,color .15s;padding:0;margin-top:4px;}
+.btn-remove-item:hover{background:#FEF2F2;color:var(--danger);}
+.col-headers{display:grid;grid-template-columns:20px 32px 1fr 165px 1fr 26px 28px;gap:10px;padding:7px 18px;background:var(--surface-3);border-bottom:1px solid var(--border);}
+.col-h{font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--text-3);}
+.row-checkbox,.select-all-cb{width:15px;height:15px;cursor:pointer;accent-color:#110719;flex-shrink:0;}
+.row-checkbox{margin-top:9px;}
+.check-row{display:grid;grid-template-columns:20px 32px 1fr 165px 1fr 26px 28px;gap:10px;padding:12px 18px;border-bottom:1px solid var(--surface-3);align-items:start;transition:background .1s;}
+.check-row:last-child{border-bottom:none;}
+.check-row:hover{background:#FAFBFC;}
+.item-num{font-size:10.5px;font-weight:700;color:var(--text-3);padding-top:9px;text-align:right;letter-spacing:.01em;}
+.item-label{padding-top:7px;font-size:13.5px;font-weight:500;display:flex;align-items:center;gap:6px;line-height:1.4;}
+.custom-badge{font-size:10px;background:var(--accent-light);color:var(--accent);padding:1px 6px;border-radius:4px;font-weight:700;flex-shrink:0;}
+.status-select,.notes-input{height:34px;border-radius:var(--rs);border:1.5px solid var(--border-strong);font-size:13px;outline:none;font-family:inherit;width:100%;transition:border-color .15s,box-shadow .15s;}
+.status-select:focus{outline:none;box-shadow:none;}
+.notes-input:focus{border-color:#ff006f;box-shadow:0 0 0 3px rgba(255,0,111,.10);}
+.status-select{padding:0 8px;cursor:pointer;font-weight:600;}
+.notes-input{padding:0 10px;background:var(--surface);color:var(--text);}
+.notes-input::placeholder{color:var(--text-3);font-style:italic;}
+.bulk-bar{display:none;align-items:center;gap:10px;padding:8px 18px;background:#f5f4f2;border-top:1px solid #dddcd5;flex-wrap:wrap;}
+.bulk-bar.visible{display:flex;}
+.bulk-bar-label{font-size:12px;font-weight:600;color:#110719;}
+.bulk-select{height:30px;padding:0 8px;border:1.5px solid var(--border-strong);border-radius:var(--rs);font-size:12.5px;font-weight:600;color:#110719;background:#fff;outline:none;font-family:inherit;cursor:pointer;transition:border-color .15s;}
+.bulk-select:focus{outline:none;}
+.btn-bulk-apply{height:34px;padding:0 16px;background:#110719;color:#fff;border:none;border-radius:var(--rs);font-size:11.5px;font-weight:700;cursor:pointer;font-family:inherit;text-transform:uppercase;letter-spacing:.04em;transition:background .15s,color .15s;}
+.btn-bulk-apply:hover{background:#11ffcc;color:#110719;}
+.btn-bulk-clear{height:34px;padding:0 16px;background:var(--surface);color:var(--text);border:1.5px solid var(--border-strong);border-radius:var(--rs);font-size:11.5px;font-weight:700;cursor:pointer;font-family:inherit;text-transform:uppercase;letter-spacing:.04em;transition:background .15s;}
+.btn-bulk-clear:hover{background:var(--surface-3);}
+.add-row{display:flex;align-items:center;gap:10px;padding:10px 18px;background:var(--surface-2);border-top:1px solid var(--surface-3);}
+.add-input{flex:1;height:32px;padding:0 10px;border:1.5px dashed var(--border-strong);border-radius:var(--rs);font-size:13px;outline:none;font-family:inherit;background:var(--surface);color:var(--text);}
+.add-input:focus{border-style:solid;border-color:var(--accent);}
+.btn-add{height:32px;padding:0 14px;background:#110719;color:#fff;border:none;border-radius:var(--rs);font-size:11.5px;font-weight:700;cursor:pointer;white-space:nowrap;font-family:inherit;text-transform:uppercase;letter-spacing:.04em;}
+.btn-add:hover{background:#11ffcc;color:#110719;}
+
+/* Toast */
+#toast-container{position:fixed;bottom:24px;right:24px;display:flex;flex-direction:column;gap:8px;z-index:9999;pointer-events:none;}
+.history-panel{position:fixed;top:0;right:-560px;width:540px;height:100vh;background:var(--surface);border-left:1px solid var(--border);box-shadow:-4px 0 20px rgba(0,0,0,.08);z-index:400;display:flex;flex-direction:column;transition:right .25s ease;}
+.history-panel.open{right:0;}
+.history-panel-header{padding:14px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;flex-shrink:0;}
+.history-panel-title{font-size:14px;font-weight:700;}
+.history-panel-sub{font-size:11.5px;color:var(--text-2);margin-top:2px;}
+.btn-close-history{width:28px;height:28px;border:none;background:transparent;cursor:pointer;border-radius:6px;display:flex;align-items:center;justify-content:center;color:var(--text-2);transition:background .15s;}
+.btn-close-history:hover{background:var(--surface-2);}
+.history-body{flex:1;overflow-y:auto;padding:0;}
+.history-empty{text-align:center;padding:40px 20px;color:var(--text-3);font-size:13px;}
+.history-table{width:100%;border-collapse:collapse;font-size:12.5px;}
+.history-table th{font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--text-3);padding:10px 14px;background:var(--surface-3);border-bottom:1px solid var(--border);text-align:left;position:sticky;top:0;}
+.history-table td{padding:10px 14px;border-bottom:1px solid var(--border);vertical-align:middle;color:var(--text);}
+.history-table tr:last-child td{border-bottom:none;}
+.history-table tr:hover td{background:var(--surface-2);}
+.history-field-badge{font-size:10px;font-weight:700;padding:2px 7px;border-radius:3px;text-transform:uppercase;letter-spacing:.04em;}
+.history-field-status{background:#fff0f6;color:#ff006f;}
+.history-field-notes{background:#f0f4ff;color:#3b5bdb;}
+.history-section-header{background:var(--surface-3);}
+.history-section-header td{padding:8px 14px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--text-3);border-bottom:1px solid var(--border);}
+.history-status-badge{font-size:11px;font-weight:600;padding:2px 8px;border-radius:999px;white-space:nowrap;}
+.btn-history{width:26px;height:26px;border:none;background:transparent;cursor:pointer;border-radius:5px;display:flex;align-items:center;justify-content:center;color:var(--text-3);transition:background .15s,color .15s;padding:0;margin-top:4px;}
+.btn-history:hover{background:var(--accent-light);color:var(--accent);}
+.history-overlay{position:fixed;inset:0;background:rgba(0,0,0,.2);z-index:399;display:none;}
+.history-overlay.open{display:block;}
+.toast{padding:10px 16px;border-radius:8px;font-size:13px;font-weight:500;color:#fff;box-shadow:0 4px 12px rgba(0,0,0,.15);max-width:320px;opacity:0;transform:translateY(8px);transition:opacity .25s,transform .25s;}
+.toast.show{opacity:1;transform:translateY(0);}
+.toast.success{background:#15803D;}
+.toast.info{background:#1E40AF;}
+.toast.error{background:var(--danger);}
+
+@media(max-width:700px){
+  .session-card{flex-direction:column;align-items:stretch;} .sess-divider{width:100%;height:1px;} .session-right{flex-wrap:wrap;}
+  .col-headers{display:none;}
+  .check-row{grid-template-columns:20px 1fr;gap:8px;}
+  .item-num{display:none;}
+  .projects-grid{grid-template-columns:1fr;}
+}
+</style>
+</head>
+<body>
+
+<!-- LOADING -->
+<div id="loading-screen">
+  <div class="spinner"></div>
+  <span class="loading-text" id="loading-text">Initialising…</span>
+</div>
+
+<!-- CONFIG (one-time admin setup) -->
+<div id="config-screen" class="screen" style="display:none">
+  <div class="card config-card">
+    <h1>
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+      QA Checklist — Setup
+    </h1>
+    <p class="subtitle">One-time configuration by the admin. After saving, teammates just open the URL and sign in.</p>
+    <div class="field"><label>Azure Application (Client) ID</label>
+      <input type="text" id="cfg-client-id" placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"/>
+      <p class="hint">Azure Portal → App registrations → your app → Application (client) ID</p>
+    </div>
+    <div class="field"><label>Azure Directory (Tenant) ID</label>
+      <input type="text" id="cfg-tenant-id" placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"/>
+    </div>
+    <div class="field"><label>SharePoint Site URL</label>
+      <input type="text" id="cfg-site-url" placeholder="https://yourorg.sharepoint.com/sites/YourSite"/>
+      <p class="hint">The SharePoint site where you'll create the three Microsoft Lists.</p>
+    </div>
+    <div class="field"><label>Hosted URL of this tool (Redirect URI)</label>
+      <input type="text" id="cfg-redirect" placeholder="https://your-org.github.io/qa-checklist/"/>
+      <p class="hint">Must match the Redirect URI in your Azure app registration exactly.</p>
+    </div>
+    <p class="err-msg" id="cfg-error"></p>
+    <button class="btn-primary" style="width:100%" id="btn-cfg-save" onclick="saveConfig()">Save &amp; Sign In →</button>
+    <details>
+      <summary>📋 Full setup guide (5 minutes)</summary>
+      <div class="setup-body">
+        <p><strong>Step 1 — Azure App Registration</strong></p>
+        <p>Go to <a href="https://portal.azure.com" target="_blank">portal.azure.com</a> → Azure Active Directory → App registrations → New registration.</p>
+        <p>Name it "QA Checklist", choose <em>Accounts in this org only</em>, set Redirect URI to <em>Single-page application (SPA)</em> with your hosted URL.</p>
+        <p>Copy the Client ID and Tenant ID. Then go to API permissions → Add → Microsoft Graph → Delegated and add:</p>
+        <pre>Sites.ReadWrite.All
+Files.ReadWrite
+User.Read</pre>
+        <p>Click <strong>Grant admin consent</strong>.</p>
+        <p><strong>Step 2 — Create three Microsoft Lists on your SharePoint site</strong></p>
+        <p>Go to your SharePoint site → Site contents → New → List. Create these three lists:</p>
+        <p><strong>List 1: QAChecklistItems</strong> — columns: <code>Title</code> (item name), <code>Category</code> (text)</p>
+        <p><strong>List 2: QAMembers</strong> — column: <code>Title</code> (member name)</p>
+        <p><strong>List 3: QAProjects</strong> — columns: <code>Title</code> (project name), <code>QAName</code>, <code>Platform</code>, <code>ProjectType</code>, <code>ChecklistData</code> (multiple lines of text), <code>UpdatedBy</code>, <code>UpdatedAt</code></p>
+        <p><strong>Step 3 — Populate Lists 1 and 2</strong> with your checklist items and team member names.</p>
+        <p><strong>Step 4 — Fill in this form and click Save.</strong></p>
+      </div>
+    </details>
+  </div>
+</div>
+
+<!-- JOIN (name picker) -->
+<div id="join-screen" class="screen" style="display:none">
+  <div style="display:flex;flex-direction:column;align-items:center;gap:20px;width:100%;max-width:460px">
+    <div><svg width="67" height="16" viewBox="0 0 67 16" fill="none" xmlns="http://www.w3.org/2000/svg"><g clip-path="url(#clip0_5029_6237)" fill="#110719"><path d="M6 16H0V0h6v16zM28.57 8c0 5.44-3.595 8-7.47 8H9V0h12.1c3.875 0 7.47 2.56 7.47 8zm-6.125.03C22.445 5.215 20.215 5 19 5h-4v6h4c1.215 0 3.445-.16 3.445-2.97z"/><path d="M35.935 8L28.03 0h8.615l3.6 3.9 3.6-3.9h8.675l-7.965 8 7.965 8h-8.645l-3.6-3.9L36.62 16h-8.59l7.91-8h-.005zM55 0h5v1.055h-1.92V6h-1.16V1.055H55V0zM63.755 4.585L65.525 0H67v6h-1.195V2.03L64.26 6h-1.015L61.7 2.04V6h-1.2V0h1.475l1.78 4.585z"/></g><defs><clipPath id="clip0_5029_6237"><path fill="#110719" d="M0 0h67v16H0z"/></clipPath></defs></svg></div>
+    <div class="card join-card" style="width:100%;margin:0">
+      <div class="ms-user-chip" id="ms-user-chip" style="display:none"></div>
+      <h2 style="font-size:22px;font-weight:700;color:var(--text);margin-bottom:43px;text-align:center">QA Checklist Tool</h2>
+      <div class="field">
+        <select id="join-name" onchange="syncNewName(this.value)">
+          <option value="">Select your name…</option>
+        </select>
+        <div style="margin-top:10px;display:flex;align-items:center;gap:8px">
+          <input type="text" id="join-new-name" placeholder="Or type a new name…" style="flex:1;height:38px;padding:0 12px;border:1.5px solid var(--border-strong);border-radius:var(--rs);font-size:13.5px;outline:none;font-family:inherit;background:var(--surface);color:var(--text)" oninput="syncSelectFromInput(this.value)"/>
+        </div>
+      </div>
+      <p class="err-msg" id="join-error">Please select your name.</p>
+      <div style="text-align:center;margin-top:4px"><button class="btn-primary" style="width:auto;padding:0 32px" onclick="handleJoin()">Enter →</button></div>
+    </div>
+  </div>
+</div>
+
+<!-- SITE SETUP SCREEN -->
+<div id="site-setup-screen" class="screen" style="display:none">
+  <div style="display:flex;flex-direction:column;align-items:center;gap:20px;width:100%;max-width:460px">
+    <div class="card join-card" style="width:100%;margin:0">
+      <h2 style="font-size:18px;font-weight:700;margin-bottom:8px">Connect to SharePoint</h2>
+      <p style="font-size:13px;color:var(--text-3);margin-bottom:20px">Enter your SharePoint site URL to connect to Microsoft Lists.</p>
+      <div class="field">
+        <label>SharePoint Site URL</label>
+        <input type="url" id="site-url-input" placeholder="https://yourorg.sharepoint.com/sites/yoursite" style="height:38px;padding:0 12px;border:1.5px solid var(--border-strong);border-radius:var(--rs);font-size:13px;outline:none;font-family:inherit;width:100%"/>
+      </div>
+      <p style="font-size:11px;color:var(--text-3);margin-bottom:16px">This is a one-time setup. You can find this URL in your SharePoint admin or by opening your Lists site.</p>
+      <div style="text-align:center">
+        <button class="btn-primary" style="padding:0 32px" onclick="saveSiteUrl()">Connect →</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- DASHBOARD -->
+<div id="dashboard-screen" style="display:none">
+  <header class="app-header">
+    <div class="app-logo">
+      <svg width="67" height="16" viewBox="0 0 67 16" fill="none" xmlns="http://www.w3.org/2000/svg"><g clip-path="url(#clip0_5029_6237)" fill="#fff"><path d="M6 16H0V0h6v16zM28.57 8c0 5.44-3.595 8-7.47 8H9V0h12.1c3.875 0 7.47 2.56 7.47 8zm-6.125.03C22.445 5.215 20.215 5 19 5h-4v6h4c1.215 0 3.445-.16 3.445-2.97z"/><path d="M35.935 8L28.03 0h8.615l3.6 3.9 3.6-3.9h8.675l-7.965 8 7.965 8h-8.645l-3.6-3.9L36.62 16h-8.59l7.91-8h-.005zM55 0h5v1.055h-1.92V6h-1.16V1.055H55V0zM63.755 4.585L65.525 0H67v6h-1.195V2.03L64.26 6h-1.015L61.7 2.04V6h-1.2V0h1.475l1.78 4.585z"/></g><defs><clipPath id="clip0_5029_6237"><path fill="#fff" d="M0 0h67v16H0z"/></clipPath></defs></svg>
+    </div>
+    <div class="header-right">
+      <div class="sync-indicator" id="dash-sync-indicator">
+        <div class="sync-dot" id="dash-sync-dot"></div>
+        <span id="dash-sync-text"></span>
+      </div>
+      <div class="user-chip">
+        <div class="user-avatar" id="dash-avatar"></div>
+        <span id="dash-username"></span>
+      </div>
+    </div>
+  </header>
+  <div class="dash-wrap">
+    <div class="dash-header">
+      <div class="dash-title">Projects</div>
+    </div>
+    <div class="search-bar-wrap">
+      <svg class="search-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      <input class="search-bar" id="project-search" type="text" placeholder="Search by project name" oninput="onSearchInput()">
+      <button class="search-clear" id="search-clear" onclick="clearSearch()" title="Clear search">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div class="projects-grid" id="projects-grid">
+      <div class="empty-state">
+        <div class="spinner"></div>
+        <p style="margin-top:12px">Loading projects…</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- CHECKLIST -->
+<div id="checklist-screen" style="display:none">
+  <header class="app-header">
+    <div style="display:flex;align-items:center;gap:12px">
+      <button class="back-btn" onclick="goToDashboard()">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+        Projects
+      </button>
+      <span style="color:rgba(255,255,255,.2)">|</span>
+      <span id="checklist-project-title" style="color:#FFFFFF;" style="color:#FFFFFF;"> style="font-weight:700;font-size:15px;max-width:500px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:inline-block;vertical-align:middle"></span>
+    </div>
+    <div class="header-right">
+      <div class="sync-indicator">
+        <div class="sync-dot" id="sync-dot"></div>
+        <span id="sync-text"></span>
+      </div>
+      <div class="user-chip">
+        <div class="user-avatar" id="hdr-avatar"></div>
+        <span id="hdr-name"></span>
+      </div>
+      <button class="btn-export" onclick="exportPDF()" title="Export report as PDF"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>Export PDF</button>
+      <button class="btn-save" id="btn-save" onclick="handleSave()">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+        <span id="save-label">Save</span>
+      </button>
+    </div>
+  </header>
+  <div class="checklist-layout">
+    <span id="sidebar-qa-avatar" style="display:none"></span>
+    <!-- Main content -->
+    <div class="main">
+    <div class="session-card">
+      <div class="session-left">
+        <strong id="me-label" style="display:none"></strong>
+        <div class="sess-field" style="flex:1">
+          <label>Project Name<span class="req">*</span></label>
+          <input type="text" id="f-project" placeholder="e.g. ACME Rebrand" oninput="fieldChange('projectName',this.value)">
+        </div>
+        <div class="sess-field">
+          <label>Project URL<span class="req">*</span></label>
+          <div style="display:flex;align-items:center;gap:6px">
+            <input type="url" id="f-url" placeholder="https://example.com" oninput="fieldChange('projectUrl',this.value)" style="flex:1">
+            <a id="f-url-link" href="#" target="_blank" title="Open URL" style="display:none;color:var(--accent);flex-shrink:0">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+            </a>
+          </div>
+        </div>
+      </div>
+      <div class="sess-divider"></div>
+      <div class="session-right" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;align-content:start;">
+        <div class="sess-field">
+          <label>Project Type<span class="req">*</span></label>
+          <select id="f-type" onchange="fieldChange('projectType',this.value)">
+            <option value="">Select type</option>
+            <option>Website rebuild</option><option>Reskin</option><option>Like to Like</option>
+            <option>Express Summit site</option><option>Express Velocity site</option>
+            <option>IDX Design System base site</option>
+          </select>
+        </div>
+        <div class="sess-field">
+          <label>Platform<span class="req">*</span></label>
+          <select id="f-platform" onchange="fieldChange('platform',this.value)">
+            <option value="">Select</option>
+            <option>Sitecore</option><option>Drupal</option>
+          </select>
+        </div>
+        <span id="f-qa" style="display:none"></span>
+      </div>
+    </div>
+    <div class="progress-card">
+      <div class="progress-top">
+        <div class="stats-row" id="stats-row"></div>
+        <span class="progress-pct" id="prog-pct">0%</span>
+      </div>
+      <div class="progress-track"><div class="progress-fill" id="prog-fill" style="width:0%"></div></div>
+    </div>
+    <div id="categories"></div>
+    <p style="text-align:center;font-size:12px;color:var(--text-3);margin-top:8px">
+      Checklist items loaded from Microsoft Lists · Progress saved per project
+    </p>
+    </div><!-- end .main -->
+  </div><!-- end .checklist-layout -->
+</div>
+
+<!-- New/Edit Project Modal -->
+<div class="modal-overlay" id="project-modal">
+  <div class="modal">
+    <h3 id="project-modal-title">Create New Project</h3>
+    <div class="field"><label>Project Name<span style="color:var(--danger)">*</span></label>
+      <input type="text" id="pm-name" placeholder="Ex. Anglo American" oninput="clearFieldErr('pm-name-err')"/>
+      <span class="field-err" id="pm-name-err">Project name is required.</span>
+    </div>
+    <div class="field"><label>Project URL<span style="color:var(--danger)">*</span></label>
+      <input type="url" id="pm-url" placeholder="https://www.angloamerican.com/" oninput="clearFieldErr('pm-url-err')"/>
+      <span class="field-err" id="pm-url-err">Project URL is required.</span>
+    </div>
+    <div class="field"><label>QA Name<span style="color:var(--danger)">*</span></label>
+      <select id="pm-qa" onchange="clearFieldErr('pm-qa-err')"><option value="">Select QA member</option></select>
+      <span class="field-err" id="pm-qa-err">Please select a QA name.</span>
+    </div>
+    <div class="field"><label>Platform<span style="color:var(--danger)">*</span></label>
+      <select id="pm-platform" onchange="clearFieldErr('pm-platform-err')">
+        <option value="">Select platform</option>
+        <option>Sitecore</option><option>Drupal</option>
+      </select>
+      <span class="field-err" id="pm-platform-err">Please select a platform.</span>
+    </div>
+    <div class="field"><label>Project Type<span style="color:var(--danger)">*</span></label>
+      <select id="pm-type" onchange="clearFieldErr('pm-type-err')">
+        <option value="">Select type</option>
+        <option>Website rebuild</option><option>Reskin</option><option>Like to Like</option>
+        <option>Express Summit site</option><option>Express Velocity site</option>
+        <option>IDX Design System base site</option>
+      </select>
+      <span class="field-err" id="pm-type-err">Please select a project type.</span>
+    </div>
+    <p class="err-msg" id="pm-error" style="display:none"></p>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeProjectModal()">CANCEL</button>
+      <button class="btn-primary" id="pm-submit" onclick="submitProjectModal()">Create Project</button>
+    </div>
+  </div>
+</div>
+
+<!-- Confirm Delete Modal -->
+<div class="modal-overlay" id="confirm-modal">
+  <div class="modal">
+    <h3 id="confirm-title"></h3>
+    <p id="confirm-body" style="font-size:13.5px;color:var(--text-2);line-height:1.6;margin-bottom:0"></p>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeConfirm()">Cancel</button>
+      <button class="btn-confirm-danger" id="confirm-ok">Delete</button>
+    </div>
+  </div>
+</div>
+
+<div class="history-overlay" id="history-overlay" onclick="closeHistory()"></div>
+<div class="history-panel" id="history-panel">
+  <div class="history-panel-header">
+    <div>
+      <div class="history-panel-title" id="history-panel-title">History</div>
+      <div class="history-panel-sub" id="history-panel-sub"></div>
+    </div>
+    <button class="btn-close-history" onclick="closeHistory()">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+    </button>
+  </div>
+  <div class="history-body" id="history-body"></div>
+</div>
+<div id="toast-container"></div>
+
+<script>
+// ── Config & constants ────────────────────────────────────────
+var GRAPH   = 'https://graph.microsoft.com/v1.0';
+var SCOPES  = ['Sites.ReadWrite.All','Files.ReadWrite','User.Read'];
+
+// ── Runtime ───────────────────────────────────────────────────
+var msalApp   = null;
+var msAccount = null;
+var graphToken= null;
+var myName    = '';
+var siteId    = '';
+var config    = {};
+
+// ── Checklist data (loaded from MS Lists) ────────────────────
+var EXCEL_DATA = { categories:{}, qaNames:[] };
+
+// ── Current project being edited ─────────────────────────────
+var currentProject     = null; // full project object from list
+var currentChecklist   = null; // { categories:{...} }
+var hasUnsaved         = false;
+var _autosaveTimer     = null;
+
+// ─────────────────────────────────────────────────────────────
+// BOOT
+// ─────────────────────────────────────────────────────────────
+window.addEventListener('DOMContentLoaded', function(){
+  try {
+    document.getElementById('project-modal').addEventListener('click', function(e){ if(e.target===this) closeProjectModal(); });
+    document.getElementById('confirm-modal').addEventListener('click',  function(e){ if(e.target===this) closeConfirm(); });
+    boot();
+  } catch(e) {
+    console.error('Boot error:', e);
+    document.getElementById('loading-screen').style.display='none';
+    document.getElementById('join-screen').style.display='flex';
+  }
+});
+
+// ─────────────────────────────────────────────────────────────
+// MICROSOFT GRAPH CONFIG
+// ─────────────────────────────────────────────────────────────
+var MS_CONFIG = {
+  clientId: '71faf572-72a6-41c5-89cb-e7b206c27e1a',
+  tenantId: 'ffeebe53-4714-40e9-81b1-cb5984a2ddfd',
+  redirectUri: window.location.href.split('?')[0].split('#')[0],
+  scopes: ['User.Read','Sites.Read.All','Sites.ReadWrite.All']
+};
+
+var msalInstance = null;
+var msalAccount   = null;
+var graphToken    = null;
+var SITE_ID       = null;
+var LIST_IDS      = {};
+var USE_MS        = false;
+
+function initMsal() {
+  try {
+    msalInstance = new msal.PublicClientApplication({
+      auth: {
+        clientId:   MS_CONFIG.clientId,
+        authority:  'https://login.microsoftonline.com/'+MS_CONFIG.tenantId,
+        redirectUri: MS_CONFIG.redirectUri
+      },
+      cache: { cacheLocation:'sessionStorage', storeAuthStateInCookie:false }
+    });
+    return true;
+  } catch(e) {
+    console.warn('MSAL init failed:', e);
+    return false;
+  }
+}
+
+async function getToken() {
+  if (!msalInstance) return null;
+  var accounts = msalInstance.getAllAccounts();
+  if (!accounts.length) return null;
+  try {
+    var resp = await msalInstance.acquireTokenSilent({ scopes: MS_CONFIG.scopes, account: accounts[0] });
+    msalAccount = accounts[0];
+    return resp.accessToken;
+  } catch(e) {
+    try {
+      var resp2 = await msalInstance.acquireTokenPopup({ scopes: MS_CONFIG.scopes });
+      msalAccount = resp2.account;
+      return resp2.accessToken;
+    } catch(e2) { return null; }
+  }
+}
+
+async function graphGet(path) {
+  var token = graphToken || await getToken();
+  if (!token) throw new Error('No token');
+  var r = await fetch('https://graph.microsoft.com/v1.0'+path, {
+    headers: { Authorization: 'Bearer '+token }
+  });
+  if (!r.ok) throw new Error('Graph error '+r.status+' '+path);
+  return r.json();
+}
+
+async function graphPost(path, body) {
+  var token = graphToken || await getToken();
+  if (!token) throw new Error('No token');
+  var r = await fetch('https://graph.microsoft.com/v1.0'+path, {
+    method:'POST', headers:{ Authorization:'Bearer '+token, 'Content-Type':'application/json' },
+    body: JSON.stringify(body)
+  });
+  if (!r.ok) { var t=await r.text(); throw new Error('Graph POST error '+r.status+': '+t); }
+  return r.json();
+}
+
+async function graphPatch(path, body) {
+  var token = graphToken || await getToken();
+  if (!token) throw new Error('No token');
+  var r = await fetch('https://graph.microsoft.com/v1.0'+path, {
+    method:'PATCH', headers:{ Authorization:'Bearer '+token, 'Content-Type':'application/json' },
+    body: JSON.stringify(body)
+  });
+  if (!r.ok) { var t=await r.text(); throw new Error('Graph PATCH error '+r.status+': '+t); }
+  return r.json();
+}
+
+async function graphDelete(path) {
+  var token = graphToken || await getToken();
+  if (!token) throw new Error('No token');
+  await fetch('https://graph.microsoft.com/v1.0'+path, {
+    method:'DELETE', headers:{ Authorization:'Bearer '+token }
+  });
+}
+
+async function resolveSharePointSite(siteUrl) {
+  // siteUrl e.g. https://org.sharepoint.com/sites/mysite
+  var url = new URL(siteUrl);
+  var host = url.hostname;
+  var path = url.pathname; // /sites/mysite
+  var data = await graphGet('/sites/'+host+':'+path);
+  return data.id; // format: host,guid,guid
+}
+
+async function resolveListId(sitePath, listName) {
+  var data = await graphGet(sitePath+'/lists?$select=id,displayName');
+  var found = (data.value||[]).filter(function(l){ return l.displayName === listName; });
+  if (found.length) return found[0].id;
+  throw new Error('List not found: '+listName);
+}
+
+// ─────────────────────────────────────────────────────────────
+// GRAPH DATA OPERATIONS
+// ─────────────────────────────────────────────────────────────
+async function loadChecklistItemsFromGraph(sitePath) {
+  var listId = LIST_IDS.checklistItems;
+  var data = await graphGet(sitePath+'/lists/'+listId+'/items?$expand=fields&$top=999');
+  var categories = {};
+  var items = (data.value||[]).sort(function(a,b){ return (a.fields.SortOrder||0)-(b.fields.SortOrder||0); });
+  items.forEach(function(item) {
+    var f = item.fields;
+    if (!f.IsDefault && f.IsDefault !== undefined) return; // skip non-default
+    var cat = f.Category || 'General';
+    if (!categories[cat]) categories[cat] = [];
+    categories[cat].push(f.Title);
+  });
+  return categories;
+}
+
+async function loadProjectsFromGraph(sitePath) {
+  var listId = LIST_IDS.projects;
+  var data = await graphGet(sitePath+'/lists/'+listId+'/items?$expand=fields&$top=999');
+  return (data.value||[]).map(function(item) {
+    var f = item.fields;
+    var cd = {};
+    try { cd = JSON.parse(f.ChecklistData||'{}'); } catch(e){}
+    return {
+      _graphId:    item.id,
+      projectName: f.Title,
+      projectUrl:  f.ProjectURL||'',
+      qaName:      f.QAName||'',
+      platform:    f.Platform||'',
+      projectType: f.ProjectType||'',
+      updatedBy:   f.UpdatedBy||'',
+      updatedAt:   f.UpdatedAt||'',
+      checklistData: cd
+    };
+  });
+}
+
+async function loadMembersFromGraph(sitePath) {
+  var listId = LIST_IDS.members;
+  var data = await graphGet(sitePath+'/lists/'+listId+'/items?$expand=fields&$top=999');
+  return (data.value||[])
+    .filter(function(i){ return i.fields.IsActive !== false; })
+    .map(function(i){ return i.fields.Title; });
+}
+
+async function upsertMemberToGraph(sitePath, name, email) {
+  var listId = LIST_IDS.members;
+  // Check if exists
+  var data = await graphGet(sitePath+'/lists/'+listId+'/items?$expand=fields&$top=999');
+  var exists = (data.value||[]).some(function(i){ return i.fields.Title === name; });
+  if (exists) return; // already exists
+  await graphPost(sitePath+'/lists/'+listId+'/items', { fields:{ Title:name, Email:email||'', IsActive:true }});
+}
+
+async function saveProjectToGraph(sitePath, project) {
+  var listId = LIST_IDS.projects;
+  var fields = {
+    Title:         project.projectName,
+    ProjectURL:    project.projectUrl||'',
+    QAName:        project.qaName||'',
+    Platform:      project.platform||'',
+    ProjectType:   project.projectType||'',
+    UpdatedBy:     project.updatedBy||'',
+    UpdatedAt:     project.updatedAt||new Date().toISOString(),
+    ChecklistData: JSON.stringify(project.checklistData||{})
+  };
+  if (project._graphId) {
+    await graphPatch(sitePath+'/lists/'+listId+'/items/'+project._graphId+'/fields', fields);
+  } else {
+    var resp = await graphPost(sitePath+'/lists/'+listId+'/items', { fields:fields });
+    project._graphId = resp.id;
+  }
+}
+
+async function deleteProjectFromGraph(sitePath, graphId) {
+  var listId = LIST_IDS.projects;
+  await graphDelete(sitePath+'/lists/'+listId+'/items/'+graphId);
+}
+
+// ─────────────────────────────────────────────────────────────
+// BOOT
+// ─────────────────────────────────────────────────────────────
+async function boot() {
+  setLoading('Starting…');
+
+  var msalOk = initMsal();
+
+  if (msalOk) {
+    try {
+      // Handle redirect response first
+      await msalInstance.handleRedirectPromise();
+
+      setLoading('Signing in…');
+      graphToken = await getToken();
+
+      if (graphToken) {
+        USE_MS = true;
+        setLoading('Loading your data…');
+
+        // Get user profile
+        var me = await graphGet('/me');
+        myName = me.displayName || me.userPrincipalName.split('@')[0];
+
+        // Get stored site URL or prompt
+        var storedSite = localStorage.getItem('qa_site_url');
+        if (!storedSite) {
+          // Show site URL input prompt
+          hide('loading-screen');
+          show('site-setup-screen','flex');
+          return;
+        }
+
+        await bootWithSite(storedSite, me);
+        return;
+      }
+    } catch(e) {
+      console.warn('MS auth error, falling back to local mode:', e);
+    }
+  }
+
+  // ── FALLBACK: Local mode ──────────────────────────────────
+  bootLocal();
+}
+
+async function bootWithSite(siteUrl, me) {
+  try {
+    setLoading('Connecting to SharePoint…');
+    var url = new URL(siteUrl);
+    SITE_ID = await resolveSharePointSite(siteUrl);
+    var sitePath = '/sites/'+SITE_ID;
+
+    // Resolve list IDs
+    setLoading('Loading lists…');
+    LIST_IDS.projects      = await resolveListId(sitePath, 'QAProjects');
+    LIST_IDS.checklistItems = await resolveListId(sitePath, 'QAChecklistItems');
+    LIST_IDS.members       = await resolveListId(sitePath, 'QAMembers');
+
+    // Load checklist items
+    setLoading('Loading checklist items…');
+    EXCEL_DATA.categories = await loadChecklistItemsFromGraph(sitePath);
+    if (!Object.keys(EXCEL_DATA.categories).length) {
+      // Fallback to defaults if list is empty
+      EXCEL_DATA.categories = {
+        'SEO': ['Meta title and description','Header hierarchy','Alt text'],
+        'Module testing': ['Font attributes','Spacing tokens']
+      };
+    }
+
+    // Load members
+    var graphMembers = await loadMembersFromGraph(sitePath);
+    EXCEL_DATA.qaNames = graphMembers.length ? graphMembers : ['Maanal','Miral','Ratna','Tejal','Priyank','Irfan'];
+
+    // Auto-add current user to members
+    if (me) await upsertMemberToGraph(sitePath, myName, me.mail||me.userPrincipalName);
+
+    // Load projects from Graph (override localStorage)
+    var graphProjects = await loadProjectsFromGraph(sitePath);
+    localStorage.setItem('qa_projects', JSON.stringify(graphProjects));
+
+    setLoading('Almost ready…');
+    setSyncStatus('live', 'Microsoft 365');
+
+    // Set avatars
+    ge('dash-avatar').textContent   = myName.slice(0,2).toUpperCase();
+    ge('dash-username').textContent = myName;
+    ge('hdr-avatar').textContent    = myName.slice(0,2).toUpperCase();
+    ge('hdr-name').textContent      = myName;
+
+    populateQaDropdowns();
+    hide('loading-screen');
+    show('dashboard-screen','block');
+    renderProjects();
+
+  } catch(e) {
+    console.error('Graph error:', e);
+    toast('Microsoft Lists error: '+e.message+'. Using local mode.','error');
+    bootLocal();
+  }
+}
+
+function bootLocal() {
+  USE_MS = false;
+  EXCEL_DATA.categories = {
+    'SEO': ['Meta title and description','Header hierarchy','Alt text'],
+    'Module testing': ['Font attributes','Spacing tokens']
+  };
+  var storedNames = localStorage.getItem('qa_member_names');
+  EXCEL_DATA.qaNames = storedNames ? JSON.parse(storedNames) : ['Maanal','Miral','Ratna','Tejal','Priyank','Irfan'];
+  var savedName = localStorage.getItem('qa_my_name');
+  if (savedName) {
+    myName = savedName;
+    ge('dash-avatar').textContent   = myName.slice(0,2).toUpperCase();
+    ge('dash-username').textContent = myName;
+    ge('hdr-avatar').textContent    = myName.slice(0,2).toUpperCase();
+    ge('hdr-name').textContent      = myName;
+    populateQaDropdowns();
+    hide('loading-screen');
+    show('join-screen','flex');
+  } else {
+    populateQaDropdowns();
+    hide('loading-screen');
+    show('join-screen','flex');
+  }
+}
+
+function msSignIn() {
+  if (!msalInstance) return;
+  msalInstance.loginPopup({ scopes: MS_CONFIG.scopes })
+    .then(function(resp){
+      graphToken = resp.accessToken;
+      msalAccount = resp.account;
+      location.reload();
+    })
+    .catch(function(e){ console.error('Login failed', e); });
+}
+
+function saveSiteUrl() {
+  var url = document.getElementById('site-url-input').value.trim();
+  if (!url) return;
+  localStorage.setItem('qa_site_url', url);
+  location.reload();
+}
+
+function saveConfig() {
+  var clientId = v('cfg-client-id'), tenantId = v('cfg-tenant-id'),
+      siteUrl  = v('cfg-site-url'),  redirect = v('cfg-redirect');
+  var errEl = ge('cfg-error'); errEl.style.display='none';
+  if (!clientId||!tenantId||!siteUrl||!redirect){ errEl.textContent='All fields are required.'; errEl.style.display='block'; return; }
+  localStorage.setItem('qa_ms_config', JSON.stringify({clientId,tenantId,siteUrl,redirect}));
+  location.reload();
+}
+
+// ─────────────────────────────────────────────────────────────
+// JOIN
+// ─────────────────────────────────────────────────────────────
+function handleJoin() {
+  var name  = ge('join-new-name').value.trim() || ge('join-name').value;
+  var errEl = ge('join-error');
+  if (!name){ errEl.style.display='block'; return; }
+  errEl.style.display='none';
+  localStorage.setItem('qa_my_name', name);
+  myName = name;
+  // Add to QA members list if new
+  if (EXCEL_DATA.qaNames.indexOf(name) === -1) {
+    EXCEL_DATA.qaNames.push(name);
+    EXCEL_DATA.qaNames.sort();
+    localStorage.setItem('qa_member_names', JSON.stringify(EXCEL_DATA.qaNames));
+  }
+
+  // Set user chips across all screens
+  ge('dash-avatar').textContent   = myName.slice(0,2).toUpperCase();
+  ge('dash-username').textContent = myName;
+  ge('hdr-avatar').textContent    = myName.slice(0,2).toUpperCase();
+  ge('hdr-name').textContent      = myName;
+
+  hide('join-screen');
+  showDashboard();
+}
+
+// ─────────────────────────────────────────────────────────────
+// DASHBOARD
+// ─────────────────────────────────────────────────────────────
+function showDashboard() {
+  hide('checklist-screen');
+  show('dashboard-screen','block');
+  renderProjects();
+}
+
+var _visibleCount = 15;
+
+function onSearchInput() {
+  _visibleCount = 15;
+  renderProjects();
+  var val = (ge('project-search')||{}).value||'';
+  var btn = ge('search-clear');
+  if(btn) btn.classList.toggle('visible', val.length > 0);
+}
+
+function clearSearch() {
+  var inp = ge('project-search'); if(inp) inp.value = '';
+  var btn = ge('search-clear'); if(btn) btn.classList.remove('visible');
+  _visibleCount = 15;
+  renderProjects();
+}
+
+function loadMore() {
+  _visibleCount += 15;
+  renderProjects();
+}
+
+function renderProjects() {
+  var grid = ge('projects-grid');
+  var raw  = localStorage.getItem('qa_projects');
+  var projects = raw ? JSON.parse(raw) : [];
+
+  if (!projects.length) {
+    grid.innerHTML =
+      '<div class="empty-state" style="grid-column:1/-1">' +
+        '<svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>' +
+        '<h3>No projects yet</h3>' +
+        '<p>Create your first project to start tracking QA progress.</p>' +
+        '<button class="btn-primary" onclick="openNewProjectModal()">+ New Project</button>' +
+      '</div>';
+    return;
+  }
+
+  var searchEl = ge('project-search');
+  var query = searchEl ? searchEl.value.trim().toLowerCase() : '';
+  var filtered = query ? projects.filter(function(p){ return (p.projectName||'').toLowerCase().indexOf(query) !== -1; }) : projects;
+
+  if (!filtered.length && query) {
+    grid.innerHTML = '<div style="padding:32px;text-align:center;color:var(--text-3);font-size:13.5px">No projects match "'+query+'".</div>';
+    return;
+  }
+
+  var visible  = filtered.slice(0, _visibleCount);
+  var hasMore  = filtered.length > _visibleCount;
+
+  var trashSvg = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>';
+
+  var cardsHTML = visible.map(function(p) {
+    var realIdx = projects.indexOf(p);
+    var stats  = calcStats(p.checklistData);
+    var pct    = stats.total > 0 ? Math.round(((stats.pass+stats.fail+stats.na)/stats.total)*100) : 0;
+    var updAgo = p.updatedAt ? timeAgo(p.updatedAt) : 'Never saved';
+    return (
+      '<div class="project-card" onclick="openProject('+realIdx+')">' +
+        '<div class="project-card-info">' +
+          '<div class="project-card-title">' +
+            '<span>' + eh(p.projectName) + '</span>' +
+            (p.projectUrl ? '<a href="'+eh(p.projectUrl)+'" target="_blank" onclick="event.stopPropagation()" title="Open URL" style="color:var(--accent);display:inline-flex;align-items:center;flex-shrink:0;margin-left:6px"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg></a>' : '') +
+          '</div>' +
+          '<div class="project-last-saved">Last saved: ' + updAgo + (p.updatedBy ? ' by ' + eh(p.updatedBy) : '') + '</div>' +
+        '</div>' +
+        '<div class="project-pct-badge" style="color:'+(pct===0?'#9CA3AF':pct===100?'#16A34A':'#D97706')+'">' + pct + '%</div>' +
+        '<button class="btn-card-icon" title="Delete project" onclick="event.stopPropagation();confirmDeleteProject('+realIdx+')">' + trashSvg + '</button>' +
+      '</div>'
+    );
+  }).join('');
+
+  var countHTML = '<div class="projects-count">Showing '+visible.length+' of '+filtered.length+' projects</div>';
+
+  var loadMoreHTML = hasMore
+    ? '<div class="load-more-wrap"><button class="btn-load-more" onclick="loadMore()">Load more</button></div>'
+    : '';
+
+  grid.innerHTML = countHTML + cardsHTML + loadMoreHTML;
+}
+
+function calcStats(checklistData) {
+  var total=0,pass=0,fail=0,na=0,pending=0;
+  if (!checklistData || !checklistData.categories) return {total,pass,fail,na,pending};
+  Object.values(checklistData.categories).forEach(function(cat){
+    cat.items.forEach(function(i){ total++; if(i.status==='pass')pass++; else if(i.status==='fail')fail++; else if(i.status==='na')na++; else pending++; });
+  });
+  return {total,pass,fail,na,pending};
+}
+
+function timeAgo(iso) {
+  var diff = Date.now() - new Date(iso).getTime();
+  var m = Math.floor(diff/60000), h = Math.floor(m/60), d = Math.floor(h/24);
+  if (d>0) return d+'d ago';
+  if (h>0) return h+'h ago';
+  if (m>0) return m+'m ago';
+  return 'Just now';
+}
+
+// ─────────────────────────────────────────────────────────────
+// NEW PROJECT MODAL
+// ─────────────────────────────────────────────────────────────
+function openNewProjectModal() {
+  ge('project-modal-title').textContent = 'Create New Project';
+  ge('pm-name').value = ''; ge('pm-url').value = '';
+  ge('pm-qa').value = myName || ''; ge('pm-platform').value = ''; ge('pm-type').value = '';
+  ge('pm-submit').textContent = 'Create Project';
+  ge('pm-error').style.display = 'none';
+  ge('project-modal').classList.add('open');
+}
+function closeProjectModal() { ge('project-modal').classList.remove('open'); }
+
+function submitProjectModal() {
+  var fields = [
+    { id:'pm-name',     err:'pm-name-err' },
+    { id:'pm-url',      err:'pm-url-err' },
+    { id:'pm-qa',       err:'pm-qa-err' },
+    { id:'pm-platform', err:'pm-platform-err' },
+    { id:'pm-type',     err:'pm-type-err' }
+  ];
+  var valid = true;
+  fields.forEach(function(f){
+    var el = ge(f.id); var errEl = ge(f.err);
+    if (!el.value.trim()) {
+      errEl.style.display = 'block';
+      el.classList.add('invalid');
+      valid = false;
+    } else {
+      errEl.style.display = 'none';
+      el.classList.remove('invalid');
+    }
+  });
+  if (!valid) return;
+
+  var raw      = localStorage.getItem('qa_projects');
+  var projects = raw ? JSON.parse(raw) : [];
+  var newProj  = {
+    projectName:  ge('pm-name').value.trim(),
+    projectUrl:   ge('pm-url').value.trim(),
+    qaName:       ge('pm-qa').value,
+    platform:     ge('pm-platform').value,
+    projectType:  ge('pm-type').value,
+    checklistData:{ categories: freshCategories() },
+    updatedBy:    myName,
+    updatedAt:    new Date().toISOString()
+  };
+  projects.push(newProj);
+  localStorage.setItem('qa_projects', JSON.stringify(projects));
+  closeProjectModal();
+  renderProjects();
+  toast('Project "'+newProj.projectName+'" created', 'success');
+  if(USE_MS && SITE_ID){
+    saveProjectToGraph('/sites/'+SITE_ID, newProj).then(function(){
+      localStorage.setItem('qa_projects', JSON.stringify(projects));
+    }).catch(function(e){ console.warn('Graph create failed:',e); });
+  }
+}
+
+function clearFieldErr(errId) {
+  var errEl = ge(errId); if(errEl) errEl.style.display='none';
+  var inputId = errId.replace('-err','');
+  var el = ge(inputId); if(el) el.classList.remove('invalid');
+}
+
+// ─────────────────────────────────────────────────────────────
+// OPEN / DELETE PROJECT
+// ─────────────────────────────────────────────────────────────
+function openProject(idx) {
+  var raw      = localStorage.getItem('qa_projects');
+  var projects = JSON.parse(raw);
+  currentProject          = projects[idx];
+  currentProject._idx     = idx;
+  currentChecklist        = currentProject.checklistData || { categories: freshCategories() };
+  mergeExcelCategories(currentChecklist);
+  hasUnsaved = false;
+
+  // Populate header & fields
+  ge('checklist-project-title').textContent = currentProject.projectName;
+  ge('me-label').textContent = myName;
+  setFieldVal('f-project', currentProject.projectName);
+  setFieldVal('f-url',     currentProject.projectUrl || '');
+  setFieldVal('f-qa', currentProject.qaName || myName);
+  if (!currentProject.qaName) { currentProject.qaName = myName; }
+  updateSidebarQa(currentProject.qaName||'');
+  setFieldVal('f-platform',currentProject.platform);
+  setFieldVal('f-type',    currentProject.projectType);
+  updateUrlLink('f-url', 'f-url-link');
+
+  // Populate QA dropdown from EXCEL_DATA
+  var fqa = ge('f-qa');
+  fqa.innerHTML = '<option value="">Select QA member</option>';
+  var effectiveQa = currentProject.qaName || myName;
+  EXCEL_DATA.qaNames.forEach(function(n){ fqa.innerHTML += '<option'+(effectiveQa===n?' selected':'')+'>'+eh(n)+'</option>'; });
+
+  hide('dashboard-screen');
+  show('checklist-screen','block');
+  renderChecklist();
+  updateSaveBtn();
+  setSyncStatus('live','Local mode');
+}
+
+function confirmDeleteProject(idx) {
+  var raw  = localStorage.getItem('qa_projects');
+  var proj = JSON.parse(raw)[idx];
+  openConfirm(
+    'Delete "'+proj.projectName+'"?',
+    'This will permanently delete the project and all its checklist progress. This cannot be undone.',
+    function(){
+      var projects = JSON.parse(localStorage.getItem('qa_projects'));
+      projects.splice(idx,1);
+      localStorage.setItem('qa_projects', JSON.stringify(projects));
+      closeConfirm();
+      renderProjects();
+      toast('Project deleted','success');
+    }
+  );
+}
+
+function goToDashboard() {
+  if (hasUnsaved && !confirm('You have unsaved changes. Leave without saving?')) return;
+  hide('checklist-screen');
+  showDashboard();
+}
+
+// ─────────────────────────────────────────────────────────────
+// CHECKLIST RENDER
+// ─────────────────────────────────────────────────────────────
+function renderChecklist() {
+  var pairs = [['f-project','projectName'],['f-platform','platform'],['f-type','projectType']];
+  pairs.forEach(function(p){
+    var el = ge(p[0]);
+    if (el && document.activeElement!==el) el.value = currentProject[p[1]]||'';
+  });
+  var container = ge('categories');
+  container.innerHTML = '';
+  var globalCounter = 0;
+  Object.entries(currentChecklist.categories).forEach(function(e){ container.appendChild(buildCatBlock(e[0],e[1],globalCounter)); globalCounter += e[1].items.length; });
+  updateProgress();
+}
+
+function buildCatBlock(cat, data, startNum) {
+  startNum = startNum || 0;
+  var done = data.items.filter(function(i){ return i.status!=='pending'; }).length;
+  var div  = document.createElement('div');
+  div.className='cat-block'; div.id='cat-'+cssId(cat);
+  var projectUrlFallback = (currentProject && currentProject.projectUrl) ? currentProject.projectUrl : '';
+  var catUrl = (data.url !== undefined && data.url !== null) ? data.url : projectUrlFallback;
+  if (!data.url && catUrl) data.url = catUrl;
+  div.innerHTML=
+    '<div class="cat-header'+(data.collapsed?' collapsed':'')+'">'+
+      '<svg class="cat-toggle'+(data.collapsed?'':' open')+'" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" onclick="toggleCollapse(\''+ej(cat)+'\')" style="cursor:pointer"><polyline points="9 18 15 12 9 6"/></svg>'+
+      '<div class="cat-name-group" onclick="toggleCollapse(\''+ej(cat)+'\')">' +
+        '<span class="cat-name">'+eh(cat)+'</span>'+
+        '<span class="cat-badge">'+done+'/'+data.items.length+'</span>'+
+      '</div>'+
+      '<div class="cat-url-wrap">'+
+        '<input class="cat-url-input" type="url" placeholder="Environment URL…" value="'+ea(catUrl)+'" onclick="event.stopPropagation()" oninput="updateCatUrl(\''+ej(cat)+'\',this)"/>'+
+      '</div>'+
+      '<button class="btn-icon" title="Remove category" onclick="requestRemoveCat(\''+ej(cat)+'\')">'+trashIcon()+'</button>'+
+    '</div>';
+  if (!data.collapsed) {
+    var body=document.createElement('div');
+    var rowsHTML='';
+    for(var i=0;i<data.items.length;i++) rowsHTML+=buildRowHTML(cat,data.items[i],i,startNum);
+    body.innerHTML=
+      '<div class="col-headers">'+
+        '<input type="checkbox" class="select-all-cb" title="Select all" onchange="toggleSelectAll(\''+ej(cat)+'\',this.checked)"/>'+
+        '<span class="col-h"></span>'+
+        '<span class="col-h">Checklist Item</span>'+
+        '<span class="col-h">Status</span>'+
+        '<span class="col-h">Notes / Exceptions</span>'+
+        '<span class="col-h"></span>'+
+        '<span class="col-h"></span>'+
+      '</div>'+
+      '<div class="checklist-body">'+rowsHTML+'</div>'+
+      '<div class="bulk-bar" id="bulk-'+cssId(cat)+'">'+
+
+        '<select class="bulk-select" id="bulk-status-'+cssId(cat)+'">'+
+          '<option value="">Set status</option><option value="pass">Pass</option>'+
+          '<option value="fail">Fail</option><option value="na">N/A</option><option value="pending">Pending</option>'+
+        '</select>'+
+        '<button class="btn-bulk-apply" onclick="applyBulkStatus(\''+ej(cat)+'\')">Apply</button>'+
+        '<button class="btn-bulk-clear" onclick="clearSelection(\''+ej(cat)+'\')">Clear</button>'+
+      '</div>'+
+      '<div class="add-row">'+
+        '<input class="add-input" id="add-'+cssId(cat)+'" placeholder="Add a custom checklist item…" onkeydown="if(event.key===\'Enter\') addCustomItem(\''+ej(cat)+'\')"/>'+
+        '<button class="btn-add" onclick="addCustomItem(\''+ej(cat)+'\')">+ Add Item</button>'+
+      '</div>';
+    div.appendChild(body);
+  }
+  return div;
+}
+
+function buildRowHTML(cat,item,idx,startNum) {
+  startNum = startNum || 0;
+  var globalNum = startNum + idx + 1;
+  var sm=statusMeta(item.status);
+  var customBadge=item.custom?'<span class="custom-badge">custom</span>':'';
+  var removeBtn=item.custom
+    ?'<button class="btn-remove-item" title="Remove" onclick="removeCustomItem(\''+ej(cat)+'\','+idx+')">'+trashIcon()+'</button>'
+    :'<span></span>';
+  var histCount=(item.history&&item.history.length)?item.history.length:0;
+  var clockSvg='<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>';
+  var histBtn='<button class="btn-history" title="View history" onclick="openHistory(\''+ej(cat)+'\','+idx+')">'+clockSvg+'</button>';
+  return(
+    '<div class="check-row" id="row-'+cssId(cat)+'-'+idx+'">'+
+      '<input type="checkbox" class="row-checkbox" data-cat="'+ej(cat)+'" data-idx="'+idx+'" onchange="onRowCheck(\''+ej(cat)+'\',this)"/>'+
+      '<span class="item-num">'+globalNum+'.</span>'+
+      '<div class="item-label">'+eh(item.label)+customBadge+'</div>'+
+      '<select class="status-select" style="color:'+sm.color+';background:'+sm.bg+';border-color:'+sm.border+'" onchange="updateStatus(\''+ej(cat)+'\','+idx+',this.value);applyStatusStyle(this)">'+
+        '<option value="pass"'+(item.status==='pass'?' selected':'')+'>Pass</option>'+
+        '<option value="fail"'+(item.status==='fail'?' selected':'')+'>Fail</option>'+
+        '<option value="na"'+(item.status==='na'?' selected':'')+'>N/A</option>'+
+        '<option value="pending"'+(item.status==='pending'?' selected':'')+'>Pending</option>'+
+      '</select>'+
+      '<input class="notes-input" value="'+ea(item.notes)+'" placeholder="Notes or exceptions\u2026" oninput="updateNotes(\''+ej(cat)+'\','+idx+',this.value)"/>'+
+      histBtn+
+      removeBtn+
+    '</div>'
+  );
+}
+
+
+function trashIcon(){
+  return '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>';
+}
+
+// ─────────────────────────────────────────────────────────────
+// MUTATIONS
+// ─────────────────────────────────────────────────────────────
+function mutate(fn){
+  fn();
+  hasUnsaved=true;
+  updateSaveBtn();
+  // Autosave after 1.5s of inactivity
+  clearTimeout(_autosaveTimer);
+  _autosaveTimer = setTimeout(function(){
+    if(hasUnsaved) handleSave(true);
+  }, 1500);
+}
+function fieldChange(key,val){
+  mutate(function(){ currentProject[key]=val; });
+  if(key==='projectUrl')     updateUrlLink('f-url','f-url-link');
+  if(key==='projectName'){   var t=ge('checklist-project-title'); if(t) t.textContent=val||'Untitled'; }
+}
+function updateSidebarQa(name){
+  var avatarEl=ge('sidebar-qa-avatar');
+  if(!avatarEl) return;
+  if(name){
+    var colors=["#3B82F6","#8B5CF6","#10B981","#F59E0B","#EF4444","#EC4899"];
+    avatarEl.style.background=colors[name.charCodeAt(0)%colors.length];
+    avatarEl.textContent=name.slice(0,1).toUpperCase();
+  } else {
+    avatarEl.style.background='var(--border-strong)';
+    avatarEl.textContent='';
+  }
+}
+function updateCatUrl(cat, inputEl){
+  var val = inputEl.value.trim();
+  mutate(function(){ currentChecklist.categories[cat].url = val; });
+}
+function updateStatus(cat,idx,val){
+  mutate(function(){
+    var item=currentChecklist.categories[cat].items[idx];
+    var prev=item.status;
+    item.status=val;
+    if(!item.history) item.history=[];
+    item.history.push({user:myName,field:'status',from:prev,to:val,ts:new Date().toISOString()});
+  });
+  updateProgress(); updateBadge(cat);
+  refreshHistoryBtn(cat,idx);
+}
+
+function refreshHistoryBtn(cat,idx){
+  var row=ge('row-'+cssId(cat)+'-'+idx); if(!row)return;
+  var btn=row.querySelector('.btn-history'); if(!btn)return;
+  var item=currentChecklist.categories[cat].items[idx];
+  var c=(item.history&&item.history.length)||0;
+  var clockSvg='<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>';
+  btn.innerHTML=clockSvg;
+}
+
+
+var _noteTimers={};
+var _notePrev={};
+function updateNotes(cat,idx,val){
+  var key=cssId(cat)+'-'+idx;
+  // Track the value before editing started
+  if(_notePrev[key]===undefined){
+    var item=currentChecklist.categories[cat].items[idx];
+    _notePrev[key]=item.notes||'';
+  }
+  // Update the field immediately (no history yet)
+  mutate(function(){ currentChecklist.categories[cat].items[idx].notes=val; });
+  // Debounce: log history entry 1.5s after user stops typing
+  clearTimeout(_noteTimers[key]);
+  _noteTimers[key]=setTimeout(function(){
+    var item=currentChecklist.categories[cat].items[idx];
+    var prev=_notePrev[key];
+    var curr=item.notes||'';
+    if(curr!==prev){
+      if(!item.history) item.history=[];
+      item.history.push({user:myName,field:'notes',from:prev,to:curr,ts:new Date().toISOString()});
+      _notePrev[key]=curr;
+      refreshHistoryBtn(cat,idx);
+    }
+    delete _noteTimers[key];
+  },1500);
+}
+function clearNotePrev(cat,idx){
+  delete _notePrev[cssId(cat)+'-'+idx];
+}
+
+
+function toggleCollapse(cat){ mutate(function(){ currentChecklist.categories[cat].collapsed=!currentChecklist.categories[cat].collapsed; }); renderChecklist(); }
+
+function addCustomItem(cat){
+  var inp=ge('add-'+cssId(cat));
+  var val=(inp?inp.value:'').trim(); if(!val)return;
+  mutate(function(){ currentChecklist.categories[cat].items.push({label:val,status:'pending',notes:'',custom:true}); });
+  inp.value='';
+  var ex=ge('cat-'+cssId(cat)); if(ex) ex.replaceWith(buildCatBlock(cat,currentChecklist.categories[cat]));
+  updateProgress();
+  var ni=ge('add-'+cssId(cat)); if(ni)ni.focus();
+}
+function removeCustomItem(cat,idx){
+  mutate(function(){ currentChecklist.categories[cat].items.splice(idx,1); });
+  var ex=ge('cat-'+cssId(cat)); if(ex) ex.replaceWith(buildCatBlock(cat,currentChecklist.categories[cat]));
+  updateProgress();
+}
+function requestRemoveCat(cat){
+  openConfirm('Remove "'+cat+'"?','Remove this category and its '+currentChecklist.categories[cat].items.length+' item(s) from this project.',
+    function(){ mutate(function(){ delete currentChecklist.categories[cat]; }); closeConfirm(); renderChecklist(); toast('"'+cat+'" removed','success'); });
+}
+
+// ─────────────────────────────────────────────────────────────
+// SAVE
+// ─────────────────────────────────────────────────────────────
+function handleSave(){
+  var missing=[];
+  if(!currentProject.projectName||!currentProject.projectName.trim()) missing.push('Project Name');
+  if(!currentProject.projectUrl||!currentProject.projectUrl.trim())   missing.push('Project URL');
+  if(!currentProject.platform||!currentProject.platform.trim())       missing.push('Platform');
+  if(!currentProject.projectType||!currentProject.projectType.trim()) missing.push('Project Type');
+  if(missing.length){toast('Required: '+missing.join(', '),'error');return;}
+  currentProject.checklistData = currentChecklist;
+  currentProject.updatedBy     = myName;
+  currentProject.updatedAt     = new Date().toISOString();
+  var raw      = localStorage.getItem('qa_projects');
+  var projects = raw ? JSON.parse(raw) : [];
+  projects[currentProject._idx] = currentProject;
+  localStorage.setItem('qa_projects', JSON.stringify(projects));
+  setSyncStatus('live','Autosaved '+new Date().toLocaleTimeString());
+  hasUnsaved=false; updateSaveBtn();
+  if(!silent) toast('Project saved ✓','success');
+  // Sync to Microsoft Lists if in MS mode
+  if(USE_MS && SITE_ID) {
+    var sitePath = '/sites/'+SITE_ID;
+    saveProjectToGraph(sitePath, currentProject).catch(function(e){
+      console.warn('Graph save failed:', e);
+    });
+  }
+}
+
+// ─────────────────────────────────────────────────────────────
+// PROGRESS & UI
+// ─────────────────────────────────────────────────────────────
+function updateProgress(){
+  var total=0,pass=0,fail=0,na=0,pending=0;
+  Object.values(currentChecklist.categories).forEach(function(cat){
+    cat.items.forEach(function(i){total++;if(i.status==='pass')pass++;else if(i.status==='fail')fail++;else if(i.status==='na')na++;else pending++;});
+  });
+  var pct=total>0?Math.round(((pass+fail+na)/total)*100):0;
+  ge('prog-fill').style.width=pct+'%';
+  ge('prog-pct').textContent=pct+'%';
+  ge('stats-row').innerHTML=
+    '<span class="stat-chip"><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#15803D;margin-right:5px;vertical-align:middle"></span><span style="color:#14532D;vertical-align:middle">Pass: '+pass+'</span></span>'+
+    '<span class="stat-chip"><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#DC2626;margin-right:5px;vertical-align:middle"></span><span style="color:#7F1D1D;vertical-align:middle">Fail: '+fail+'</span></span>'+
+    '<span class="stat-chip"><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#D97706;margin-right:5px;vertical-align:middle"></span><span style="color:#92400E;vertical-align:middle">Pending: '+pending+'</span></span>'+
+    '<span class="stat-chip"><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#9CA3AF;margin-right:5px;vertical-align:middle"></span><span style="color:#374151;vertical-align:middle">N/A: '+na+'</span></span>';
+}
+function updateBadge(cat){
+  var data=currentChecklist.categories[cat]; if(!data)return;
+  var done=data.items.filter(function(i){return i.status!=='pending';}).length;
+  var badge=document.querySelector('#cat-'+cssId(cat)+' .cat-badge');
+  if(badge)badge.textContent=done+'/'+data.items.length;
+}
+function updateSaveBtn(){
+  var btn=ge('btn-save'),lbl=ge('save-label'); if(!btn)return;
+  if(hasUnsaved){btn.classList.add('dirty');lbl.innerHTML='Saving…';}
+  else{btn.classList.remove('dirty');lbl.textContent='Saved';}
+}
+function setSyncStatus(state,text){
+  var dot=ge('sync-dot'),lbl=ge('sync-text'); if(!dot)return;
+  dot.className='sync-dot '+state; lbl.textContent=text||'';
+}
+function applyStatusStyle(sel){var sm=statusMeta(sel.value);sel.style.color=sm.color;sel.style.background=sm.bg;sel.style.borderColor=sm.border;}
+function statusMeta(s){
+  var m={pending:{color:'#92400E',bg:'#FEF3C7',border:'#F6AD55'},pass:{color:'#14532D',bg:'#DCFCE7',border:'#4ADE80'},fail:{color:'#7F1D1D',bg:'#FEE2E2',border:'#FCA5A5'},na:{color:'#374151',bg:'#F3F4F6',border:'#D1D5DB'}};
+  return m[s]||m.pending;
+}
+
+// ─────────────────────────────────────────────────────────────
+// BULK
+// ─────────────────────────────────────────────────────────────
+function toggleSelectAll(cat,checked){
+  document.querySelectorAll('#cat-'+cssId(cat)+' .row-checkbox').forEach(function(cb){cb.checked=checked;}); updateBulkBar(cat);
+}
+function onRowCheck(cat,cb){
+  updateBulkBar(cat);
+  var all=document.querySelectorAll('#cat-'+cssId(cat)+' .row-checkbox');
+  var chk=document.querySelectorAll('#cat-'+cssId(cat)+' .row-checkbox:checked');
+  var sa=document.querySelector('#cat-'+cssId(cat)+' .select-all-cb');
+  if(sa){sa.indeterminate=chk.length>0&&chk.length<all.length;sa.checked=chk.length===all.length&&all.length>0;}
+}
+function updateBulkBar(cat){
+  var chk=document.querySelectorAll('#cat-'+cssId(cat)+' .row-checkbox:checked');
+  var bar=ge('bulk-'+cssId(cat)),lbl=ge('bulk-label-'+cssId(cat)); if(!bar)return;
+  if(chk.length>0){bar.classList.add('visible');}
+  else bar.classList.remove('visible');
+}
+function applyBulkStatus(cat){
+  var statusEl=ge('bulk-status-'+cssId(cat));
+  var status=statusEl?statusEl.value:''; if(!status){toast('Pick a status first','error');return;}
+  var chk=document.querySelectorAll('#cat-'+cssId(cat)+' .row-checkbox:checked'); if(!chk.length)return;
+  chk.forEach(function(cb){
+    var idx=parseInt(cb.getAttribute('data-idx'));
+    mutate(function(){
+      var item=currentChecklist.categories[cat].items[idx];
+      var prev=item.status;
+      item.status=status;
+      if(!item.history) item.history=[];
+      item.history.push({user:myName,field:'status',from:prev,to:status,ts:new Date().toISOString()});
+    });
+  });
+  var ex=ge('cat-'+cssId(cat)); if(ex) ex.replaceWith(buildCatBlock(cat,currentChecklist.categories[cat],0));
+  updateProgress(); toast('Updated '+chk.length+' item'+(chk.length>1?'s':''),'success');
+}
+function clearSelection(cat){
+  document.querySelectorAll('#cat-'+cssId(cat)+' .row-checkbox').forEach(function(cb){cb.checked=false;});
+  var sa=document.querySelector('#cat-'+cssId(cat)+' .select-all-cb');
+  if(sa){sa.checked=false;sa.indeterminate=false;} updateBulkBar(cat);
+}
+
+// ─────────────────────────────────────────────────────────────
+// DATA HELPERS
+// ─────────────────────────────────────────────────────────────
+function freshCategories(){
+  var c={};
+  Object.entries(EXCEL_DATA.categories).forEach(function(e){
+    c[e[0]]={collapsed:false,items:e[1].map(function(l){return{label:l,status:'pending',notes:'',custom:false};})};
+  });
+  return c;
+}
+function mergeExcelCategories(checklist){
+  Object.entries(EXCEL_DATA.categories).forEach(function(e){
+    var cat=e[0],items=e[1];
+    if(!checklist.categories[cat]){
+      checklist.categories[cat]={collapsed:false,items:items.map(function(l){return{label:l,status:'pending',notes:'',custom:false};})};
+    } else {
+      var existing=checklist.categories[cat].items.filter(function(i){return!i.custom;}).map(function(i){return i.label;});
+      items.forEach(function(label){
+        if(existing.indexOf(label)===-1) checklist.categories[cat].items.push({label:label,status:'pending',notes:'',custom:false});
+      });
+    }
+  });
+}
+function populateQaDropdowns(){
+  ['join-name','f-qa','pm-qa'].forEach(function(id){
+    var el=ge(id); if(!el)return;
+    el.innerHTML='<option value="">Select QA member</option>';
+    EXCEL_DATA.qaNames.forEach(function(n){el.innerHTML+='<option>'+eh(n)+'</option>';});
+  });
+}
+
+// ─────────────────────────────────────────────────────────────
+// HISTORY PANEL
+// ─────────────────────────────────────────────────────────────
+function openHistory(cat, idx) {
+  var item = currentChecklist.categories[cat].items[idx];
+  ge('history-panel-title').textContent = 'Change History';
+  ge('history-panel-sub').textContent   = (idx+1)+'. '+item.label;
+  var body = ge('history-body');
+  var hist = item.history || [];
+  if (!hist.length) {
+    body.innerHTML = '<div class="history-empty">No changes recorded yet.<br>Updates will appear here once you edit this item.</div>';
+  } else {
+    var rows = hist.map(function(h) {
+      var dt    = formatTs(h.ts);
+      var field = h.field || 'status';
+      var from  = renderHistVal(h.from, field);
+      var to    = renderHistVal(h.to,   field);
+      var fieldBadge = field === 'status' ? 'Status' : 'Notes';
+      return(
+        '<tr>'+
+          '<td style="white-space:nowrap"><div style="font-weight:500;color:var(--text)">'+dt.date+'</div><div style="font-size:11px;color:var(--text-3);margin-top:2px">'+dt.time+'</div></td>'+
+          '<td style="font-weight:600">'+eh(h.user)+'</td>'+
+          '<td>'+fieldBadge+'</td>'+
+          '<td>'+from+'</td>'+
+          '<td>'+to+'</td>'+
+        '</tr>'
+      );
+    }).join('');
+    body.innerHTML =
+      '<table class="history-table">'+
+        '<thead><tr>'+
+          '<th>Date</th>'+
+          '<th>Updated by</th>'+
+          '<th>Field</th>'+
+          '<th>Original value</th>'+
+          '<th>New value</th>'+
+        '</tr></thead>'+
+        '<tbody>'+rows+'</tbody>'+
+      '</table>';
+  }
+  ge('history-panel').classList.add('open');
+  ge('history-overlay').classList.add('open');
+}
+
+function renderHistVal(val, field) {
+  if (val === undefined || val === null || val === '') return '<span style="color:var(--text-3);font-style:italic">—</span>';
+  if (field === 'status') {
+    var sm = statusMeta(val);
+    var labels={pending:'Pending',pass:'Pass',fail:'Fail',na:'N/A'};
+    var lbl=labels[val]||val.charAt(0).toUpperCase()+val.slice(1);
+    return '<span class="history-status-badge" style="background:'+sm.bg+';color:'+sm.color+';border:1px solid '+sm.border+'">'+lbl+'</span>';
+  }
+  return '<span style="color:var(--text-2)">'+eh(val)+'</span>';
+}
+
+function closeHistory() {
+  ge('history-panel').classList.remove('open');
+  ge('history-overlay').classList.remove('open');
+}
+
+function formatTs(iso) {
+  // Convert to IST (UTC+5:30)
+  var utc  = new Date(iso).getTime();
+  var ist  = new Date(utc + 5.5 * 60 * 60 * 1000);
+  var day   = ist.getUTCDate();
+  var month = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][ist.getUTCMonth()];
+  var year  = ist.getUTCFullYear();
+  var h     = ist.getUTCHours().toString().padStart(2,'0');
+  var m     = ist.getUTCMinutes().toString().padStart(2,'0');
+  return { date: day+' '+month+' '+year, time: h+':'+m+' IST' };
+}
+
+// ─────────────────────────────────────────────────────────────
+// CONFIRM MODAL
+// ─────────────────────────────────────────────────────────────
+function openConfirm(title,body,cb){
+  ge('confirm-title').textContent=title; ge('confirm-body').textContent=body;
+  ge('confirm-ok').onclick=cb; ge('confirm-modal').classList.add('open');
+}
+function closeConfirm(){ ge('confirm-modal').classList.remove('open'); }
+
+// ─────────────────────────────────────────────────────────────
+// TOAST
+// ─────────────────────────────────────────────────────────────
+function toast(msg,type){
+  type=type||'success';
+  var t=document.createElement('div');
+  t.className='toast '+type; t.textContent=msg;
+  ge('toast-container').appendChild(t);
+  requestAnimationFrame(function(){t.classList.add('show');});
+  setTimeout(function(){t.classList.remove('show');setTimeout(function(){t.remove();},300);},3500);
+}
+
+// ─────────────────────────────────────────────────────────────
+// UTILS
+// ─────────────────────────────────────────────────────────────
+function exportPDF() {
+  if (!currentProject) { toast('No project open','error'); return; }
+
+  var stats = calcStats(currentProject.checklistData);
+  var pct   = stats.total > 0 ? Math.round(((stats.pass+stats.fail+stats.na)/stats.total)*100) : 0;
+  var now   = new Date();
+  var months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  var ist = new Date(now.getTime() + 5.5*60*60*1000);
+  var hh = ist.getUTCHours().toString().padStart(2,'0');
+  var mm = ist.getUTCMinutes().toString().padStart(2,'0');
+  var dateStr = now.getDate()+' '+months[now.getMonth()]+' '+now.getFullYear()+' · '+hh+':'+mm+' IST';
+  var fileName = 'QA Report - '+(currentProject.projectName||'Report');
+
+  var sSC={pass:'#15803D',fail:'#DC2626',pending:'#B45309',na:'#6B7280'};
+  var sBG={pass:'#F0FDF4',fail:'#FEF2F2',pending:'#FFFBEB',na:'#F9FAFB'};
+  var sLB={pass:'Pass',fail:'Fail',pending:'Pending',na:'N/A'};
+
+  var catHTML='';
+  var globalNum=0;
+  Object.entries(currentProject.checklistData.categories).forEach(function(entry){
+    var cat=entry[0],data=entry[1];
+    catHTML+='<tr class="cat-row"><td colspan="3">'+cat+'</td><td style="text-align:right;font-size:10px;color:#8C8884;font-weight:400">'+(data.url?data.url:'')+'</td></tr>';
+    data.items.forEach(function(item){
+      globalNum++;
+      var s=item.status||'pending';
+      catHTML+='<tr>'+
+        '<td class="tc">'+globalNum+'.</td>'+
+        '<td class="label">'+(item.label||'')+(item.custom?'<span class="cbadge">custom</span>':'')+'</td>'+
+        '<td class="status"><span class="sbadge" style="background:'+sBG[s]+';color:'+sSC[s]+'">'+sLB[s]+'</span></td>'+
+        '<td class="notes">'+(item.notes||'')+'</td>'+
+        '</tr>';
+    });
+  });
+
+  var reportHTML = '<!DOCTYPE html><html><head><meta charset="UTF-8">'+
+    '<title>'+fileName+'</title>'+
+    '<style>'+
+      '*{box-sizing:border-box;margin:0;padding:0;}'+
+      'body{font-family:Arial,Helvetica,sans-serif;background:#fff;color:#110719;font-size:12px;-webkit-print-color-adjust:exact;print-color-adjust:exact;}'+
+      '.page{padding:16mm 14mm;}'+
+      '.report-header{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:6px;}'+
+      '.report-title{font-size:18px;font-weight:800;color:#110719;}'+
+      '.report-date{font-size:11px;color:#8C8884;margin-top:3px;}'+
+      '.report-pct{font-size:28px;font-weight:800;color:#110719;}'+
+      'hr{border:none;border-top:1.5px solid #110719;margin:12px 0 16px;}'+
+      '.meta{border-collapse:collapse;margin-bottom:36px;border:none;}'+
+      '.meta td{padding:4px 20px 4px 0;font-size:13.5px;border:none;}'+
+      '.meta td:first-child{font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:#8C8884;font-size:11px;}'+
+      '.stats{display:flex;gap:12px;margin-bottom:36px;}'+
+      '.stat{border-radius:6px;padding:10px 16px;text-align:center;min-width:60px;}'+
+      '.stat .num{font-size:20px;font-weight:800;}'+
+      '.stat .lbl{font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;margin-top:2px;}'+
+      'table{width:100%;border-collapse:collapse;}.cl-table{table-layout:fixed;}'+
+      'thead tr{background:#110719;}'+
+      'th{padding:8px 10px;font-size:9.5px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:#fff;text-align:left;}'+
+      'td{border-bottom:1px solid #F3F4F6;vertical-align:top;}'+
+      'td.tc{padding:8px 10px;font-size:10px;font-weight:700;color:#8C8884;width:36px;}'+
+      'td.label{padding:8px 10px;font-size:12px;color:#110719;}'+
+      'td.status{padding:8px 10px;width:80px;}'+
+      'td.notes{padding:8px 10px;font-size:11px;color:#4A4744;word-break:break-word;max-width:200px;}'+
+      '.sbadge{font-size:10px;font-weight:600;padding:2px 7px;border-radius:3px;}'+
+      '.cbadge{font-size:8px;font-weight:700;background:#fff0f6;color:#ff006f;padding:1px 4px;border-radius:2px;margin-left:4px;}'+
+      '.cat-row td{padding:7px 10px;font-size:11.5px;font-weight:700;background:#F7F5F2;color:#110719;border-top:2px solid #E8E4DE;}'+
+      '@media print{@page{margin:0}body{background:#fff}.page{padding:12mm}}'+
+    '</style></head><body><div class="page">'+
+    '<div class="report-header">'+
+      '<div><div class="report-title">QA Checklist Report</div><div class="report-date">Generated '+dateStr+'</div></div>'+
+      '<div class="report-pct">'+pct+'%</div>'+
+    '</div>'+
+    '<hr>'+
+    '<table class="meta">'+
+      '<tr><td>Project</td><td>'+(currentProject.projectName||'—')+'</td></tr>'+
+      '<tr><td>URL</td><td>'+(currentProject.projectUrl||'—')+'</td></tr>'+
+      '<tr><td>QA Name</td><td>'+(currentProject.qaName||'—')+'</td></tr>'+
+      '<tr><td>Platform</td><td>'+(currentProject.platform||'—')+'</td></tr>'+
+      '<tr><td>Type</td><td>'+(currentProject.projectType||'—')+'</td></tr>'+
+    '</table>'+
+    '<div class="stats">'+
+      '<div class="stat" style="background:#F0FDF4"><div class="num" style="color:#15803D">'+stats.pass+'</div><div class="lbl" style="color:#15803D">Pass</div></div>'+
+      '<div class="stat" style="background:#FEF2F2"><div class="num" style="color:#DC2626">'+stats.fail+'</div><div class="lbl" style="color:#DC2626">Fail</div></div>'+
+      '<div class="stat" style="background:#FFFBEB"><div class="num" style="color:#B45309">'+stats.pending+'</div><div class="lbl" style="color:#B45309">Pending</div></div>'+
+      '<div class="stat" style="background:#F9FAFB"><div class="num" style="color:#6B7280">'+stats.na+'</div><div class="lbl" style="color:#6B7280">N/A</div></div>'+
+    '</div>'+
+    '<table class="cl-table"><colgroup><col style="width:5%"><col style="width:40%"><col style="width:13%"><col style="width:42%"></colgroup><thead><tr><th>#</th><th>Checklist Item</th><th>Status</th><th>Notes / Exceptions</th></tr></thead>'+
+    '<tbody>'+catHTML+'</tbody></table>'+
+    '</div></body></html>';
+
+  var win = window.open('','_blank','width=900,height=700');
+  if (!win) { toast('Please allow popups to export PDF','error'); return; }
+  win.document.write(reportHTML);
+  win.document.close();
+  win.document.title = fileName;
+  win.onload = function(){
+    win.document.title = fileName;
+    win.focus();
+    setTimeout(function(){
+      win.document.title = fileName;
+      win.print();
+    }, 500);
+  };
+  toast('Save as PDF from the print dialog','info');
+}
+
+function syncNewName(val){
+  var inp = ge('join-new-name'); if(inp && val) inp.value = '';
+}
+function syncSelectFromInput(val){
+  var sel = ge('join-name'); if(sel && val) sel.value = '';
+}
+function setLoading(msg){ge('loading-text').textContent=msg;}
+function show(id,disp){ge(id).style.display=disp||'block';}
+function hide(id){ge(id).style.display='none';}
+function setFieldVal(id,val){var el=ge(id);if(el)el.value=val||'';}
+function updateUrlLink(inputId, linkId){
+  var val=(ge(inputId)||{}).value||'';
+  var link=ge(linkId); if(!link)return;
+  if(val&&(val.startsWith('http://')||val.startsWith('https://'))){
+    link.href=val; link.style.display='inline-flex';
+  } else {
+    link.style.display='none';
+  }
+}
+function ge(id){return document.getElementById(id);}
+function v(id){return(ge(id)||{}).value.trim();}
+function eh(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function ea(s){return String(s||'').replace(/"/g,'&quot;').replace(/'/g,'&#39;');}
+function ej(s){return String(s).replace(/\\/g,'\\\\').replace(/'/g,"\\'");}
+function cssId(s){return s.replace(/\s+/g,'-').replace(/[^a-zA-Z0-9-]/g,'');}
+</script>
+</body>
+</html>
+
